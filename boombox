@@ -1,4 +1,3 @@
--- JESIKA gui v3.9 (все 12 треков добавлены)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -578,41 +577,6 @@ local function playTrackId(id)
     end
 end
 
-local StopMusicBtn = Instance.new("TextButton")
-StopMusicBtn.Size = UDim2.new(1, 0, 0, 36)
-StopMusicBtn.BackgroundColor3 = COLORS.red
-StopMusicBtn.BackgroundTransparency = 0.3
-StopMusicBtn.Text = "STOP MUSIC"
-StopMusicBtn.Font = Enum.Font.GothamBold
-StopMusicBtn.TextSize = 13
-StopMusicBtn.TextColor3 = COLORS.text
-StopMusicBtn.BorderSizePixel = 0
-StopMusicBtn.LayoutOrder = 1
-StopMusicBtn.Parent = MusicScroll
-addCorner(StopMusicBtn, 8)
-
-StopMusicBtn.MouseButton1Click:Connect(function()
-    if not running then return end
-    local char = localPlayer.Character
-    local stopped = false
-    if char then
-        for _, item in pairs(char:GetChildren()) do
-            if string.find(string.lower(item.Name), "boombox") or string.find(string.lower(item.Name), "бумбокс") then
-                local remote = item:FindFirstChild("Remote")
-                if remote and remote:IsA("RemoteEvent") then
-                    remote:FireServer("StopSong")
-                    stopped = true
-                end
-            end
-        end
-    end
-    if stopped then
-        showNotification("Музыка остановлена", COLORS.cyan)
-    else
-        showNotification("Бумбокс не найден", COLORS.red)
-    end
-end)
-
 for i, track in ipairs(MUSIC_LIST) do
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 36)
@@ -623,7 +587,7 @@ for i, track in ipairs(MUSIC_LIST) do
     btn.TextSize = 12
     btn.TextColor3 = COLORS.text
     btn.BorderSizePixel = 0
-    btn.LayoutOrder = i + 1
+    btn.LayoutOrder = i
     btn.Parent = MusicScroll
     addCorner(btn, 8)
 
@@ -794,7 +758,7 @@ local function addToHistory(id)
     row.BackgroundColor3 = COLORS.panelLight
     row.BackgroundTransparency = 0.3
     row.BorderSizePixel = 0
-    row.LayoutOrder = soundOrder
+    row.LayoutOrder = -soundOrder
     row.Parent = SoundsScroll
     addCorner(row, 8)
 
@@ -925,7 +889,7 @@ local function createTrackerRow(player)
     infoLabel.BackgroundTransparency = 1
     infoLabel.Text = "Нет звука"
     infoLabel.Font = Enum.Font.GothamMedium
-    infoLabel.TextSize = 9
+    infoLabel.TextSize = 12
     infoLabel.TextColor3 = COLORS.subtext
     infoLabel.TextXAlignment = Enum.TextXAlignment.Left
     infoLabel.Parent = row
