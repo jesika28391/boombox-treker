@@ -1,4 +1,4 @@
--- JESIKA gui v3.8 (полный, исправленный поиск звука)
+-- JESIKA gui v3.9 (все 12 треков добавлены)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -138,6 +138,16 @@ local MUSIC_LIST = {
     {id = "82132194782275", name = "фейс"},
     {id = "94168073968714", name = "ляляля"},
     {id = "71528627029716", name = "детская травма"},
+    -- новые 12
+    {id = "93174457535427", name = "Lil Peep — Nuts"},
+    {id = "110338748176384", name = "трек 5"},
+    {id = "83707813531588", name = "Late Hour"},
+    {id = "72929862763313", name = "трек 7"},
+    {id = "111775445806866", name = "crdls_f1reymane"},
+    {id = "127012181396114", name = "I Can't Move On - Hoodtrap"},
+    {id = "113655264485009", name = "трек 10"},
+    {id = "73896930664817", name = "6996 MALEK N3 С4АСТЛNИВ"},
+    {id = "86236778135429", name = "трек 12"},
 }
 
 local WEAPON_LIST = {
