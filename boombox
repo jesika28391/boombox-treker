@@ -1,0 +1,1376 @@
+-- JESIKA gui v3.8 (полный, исправленный поиск звука)
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local SoundService = game:GetService("SoundService")
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+if playerGui:FindFirstChild("JESIKA_Main") then playerGui.JESIKA_Main:Destroy() end
+if playerGui:FindFirstChild("JESIKA_ESP") then playerGui.JESIKA_ESP:Destroy() end
+
+local running = true
+local connections = {}
+local isMinimized = false
+local espTags = {}
+local mutedStates = {}
+local lastSound = {}
+local rows = {}
+local nextOrder = 0
+local lastOrder = {}
+local HISTORY = {}
+local HISTORY_SEEN = {}
+local soundOrder = 0
+
+local HISTORY_FILE = "JESIKA_history.json"
+
+local function loadHistory()
+    if type(isfile) == "function" and isfile(HISTORY_FILE) then
+        local ok, data = pcall(function() return readfile(HISTORY_FILE) end)
+        if ok and data then
+            local decOk, decoded = pcall(function() return HttpService:JSONDecode(data) end)
+            if decOk and type(decoded) == "table" then
+                for _, id in ipairs(decoded) do
+                    if not HISTORY_SEEN[id] then
+                        HISTORY_SEEN[id] = true
+                        table.insert(HISTORY, id)
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function saveHistory()
+    if type(writefile) == "function" then
+        pcall(function()
+            writefile(HISTORY_FILE, HttpService:JSONEncode(HISTORY))
+        end)
+    end
+end
+
+loadHistory()
+
+local MUSIC_LIST = {
+    {id = "135056205495054", name = "питер паркер"},
+    {id = "75739933814490", name = "дайте дури"},
+    {id = "86412047196482", name = "токсик"},
+    {id = "103637998030679", name = "любимая кролик с часиками)"},
+    {id = "125812293155661", name = "оливер три"},
+    {id = "90540700154363", name = "мабой"},
+    {id = "85598267402579", name = "кис маму мал"},
+    {id = "87217496861588", name = "большая"},
+    {id = "136397552148570", name = "лабубу"},
+    {id = "98127054498202", name = "онда"},
+    {id = "71681070025173", name = "депутат"},
+    {id = "71614883873535", name = "ивангай"},
+    {id = "84788331299898", name = "субару"},
+    {id = "121336955981923", name = "раённый прокурор"},
+    {id = "111813756086336", name = "прпр патопим"},
+    {id = "110424628625362", name = "кис ми"},
+    {id = "115192119844130", name = "быков"},
+    {id = "126877209204546", name = "а что это с еблом"},
+    {id = "126877209204546", name = "громкая с басами"},
+    {id = "121649876331018", name = "мини юбка"},
+    {id = "114500359972292", name = "гнилые мозги"},
+    {id = "122689733964406", name = "кагда мне было 12"},
+    {id = "130381608067021", name = "я хочу видеть тебя полностью"},
+    {id = "118574325152271", name = "коч братан"},
+    {id = "4857572997", name = "смех"},
+    {id = "122603332289393", name = "барыга"},
+    {id = "120665527784621", name = "тупая блядь"},
+    {id = "74103333071744", name = "пизду почеши"},
+    {id = "111162029769455", name = "Лучший друг"},
+    {id = "79696337953981", name = "Lolizwz - uf-af"},
+    {id = "122036473710827", name = "грусная гость"},
+    {id = "73734380870855", name = "чужой город"},
+    {id = "126568573845589", name = "бовь"},
+    {id = "90546529093808", name = "подонок"},
+    {id = "82210016119269", name = "сайверсерв"},
+    {id = "126967842691483", name = "снова наебали"},
+    {id = "125952241120840", name = "на залупи опять засосы"},
+    {id = "88523902860927", name = "unhappy"},
+    {id = "88401509370233", name = "ХААХАХАХАХ УГАРНАЯ ПЕСНЯ"},
+    {id = "93923323808165", name = "уебанские тайны"},
+    {id = "74612331354602", name = "коч галда"},
+    {id = "76399771617087", name = "три полоски"},
+    {id = "75485931767123", name = "свящянная вода"},
+    {id = "124057695057011", name = "владимирский централ"},
+    {id = "101514120420094", name = "интернет любовь"},
+    {id = "76735947142959", name = "папарази"},
+    {id = "140034871731712", name = "осколки летят в глаза"},
+    {id = "121438579015946", name = "нам конец"},
+    {id = "109829386450885", name = "ты в моих мыслях навсягда"},
+    {id = "122933134275091", name = "кулкид"},
+    {id = "122768793527830", name = "хочу быть с ней и все"},
+    {id = "98709670133777", name = "привет"},
+    {id = "136686231362910", name = "жених и невеста"},
+    {id = "134652410540951", name = "тетрать в линеючку"},
+    {id = "118276109756824", name = "CRANKI"},
+    {id = "97749985886543", name = "арабику"},
+    {id = "116876116040463", name = "отпусти меня"},
+    {id = "138269147416688", name = "вступай наш в клюб"},
+    {id = "136540017924173", name = "рыжая давалка"},
+    {id = "123160147319237", name = "чувак"},
+    {id = "100182294127013", name = "моргенчлен"},
+    {id = "87281000956335", name = "бывшая"},
+    {id = "15689448519", name = "гигачат"},
+    {id = "83921048189547", name = "че пристал"},
+    {id = "3469963924", name = "сказочный далбаеп"},
+    {id = "74312412043871", name = "сеня"},
+    {id = "83203007766703", name = "гомер бартов выпустил"},
+    {id = "110252595183285", name = "лезгинка"},
+    {id = "128584479568253", name = "гуль"},
+    {id = "135597242252581", name = "дымок"},
+    {id = "111068818962096", name = "фейс рейман"},
+    {id = "91417201989636", name = "вотч демо("},
+    {id = "82746224492420", name = "теранова"},
+    {id = "129433880240869", name = "stalk your socials"},
+    {id = "127310494243201", name = "KAMZ0NER — Снять :т"},
+    {id = "86852247788793", name = "я не приду на выпускной"},
+    {id = "123994197918972", name = "мама удалила мне роблокс"},
+    {id = "87871612084824", name = "сделал себя сам"},
+    {id = "134764433458542", name = "Её глаза околдовали"},
+    {id = "111018848542448", name = "ноу нейм"},
+    {id = "102616343336371", name = "песня с тт"},
+    {id = "86503267790406", name = "фонг тт"},
+    {id = "82132194782275", name = "фейс"},
+    {id = "94168073968714", name = "ляляля"},
+    {id = "71528627029716", name = "детская травма"},
+}
+
+local WEAPON_LIST = {
+    {cmd = ";gear me 94233344", name = "Дробовик"},
+    {cmd = ";gear me 101191388", name = "Двойные мечи"},
+    {cmd = ";gear me 94233286", name = "Снайперка"},
+    {cmd = ";gear me 16641274", name = "Меч"},
+    {cmd = ";gear me 253519495", name = "Ламба"},
+    {cmd = ";gear me 264289990", name = "Квадрик"},
+    {cmd = ";gear me 132789698", name = "Мотоцикл"},
+}
+
+local ACTION_LIST = {
+    {cmd = ";re", name = "Возродиться (re)"},
+    {cmd = ";ff", name = "Выкл. эффекты (ff)"},
+    {cmd = ";fly", name = "Полёт (fly)"},
+}
+
+local COLORS = {
+    bg = Color3.fromRGB(15, 15, 18),
+    panel = Color3.fromRGB(22, 22, 26),
+    panelLight = Color3.fromRGB(30, 30, 36),
+    accent = Color3.fromRGB(110, 86, 255),
+    accent2 = Color3.fromRGB(200, 60, 255),
+    green = Color3.fromRGB(50, 200, 120),
+    red = Color3.fromRGB(240, 70, 90),
+    cyan = Color3.fromRGB(60, 210, 230),
+    text = Color3.fromRGB(255, 255, 255),
+    subtext = Color3.fromRGB(150, 155, 170),
+}
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "JESIKA_Main"
+ScreenGui.Parent = playerGui
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local ESPGui = Instance.new("ScreenGui")
+ESPGui.Name = "JESIKA_ESP"
+ESPGui.Parent = playerGui
+ESPGui.ResetOnSpawn = false
+ESPGui.IgnoreGuiInset = true
+
+local function addCorner(parent, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r or 10)
+    c.Parent = parent
+end
+
+local function addStroke(parent, color, thickness, transparency)
+    local s = Instance.new("UIStroke")
+    s.Color = color or COLORS.panelLight
+    s.Thickness = thickness or 1
+    s.Transparency = transparency or 0.5
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    s.Parent = parent
+end
+
+local StartupSound = Instance.new("Sound")
+StartupSound.SoundId = "rbxassetid://6932519682"
+StartupSound.Volume = 1
+StartupSound.Parent = ScreenGui
+StartupSound:Play()
+table.insert(connections, StartupSound.Ended:Connect(function() StartupSound:Destroy() end))
+
+local Notification = Instance.new("Frame")
+Notification.Name = "Notification"
+Notification.AnchorPoint = Vector2.new(0.5, 0)
+Notification.Position = UDim2.new(0.5, 0, 0, -60)
+Notification.AutomaticSize = Enum.AutomaticSize.XY
+Notification.BackgroundColor3 = COLORS.panel
+Notification.BackgroundTransparency = 0.1
+Notification.BorderSizePixel = 0
+Notification.Visible = false
+Notification.ZIndex = 50
+Notification.Parent = ScreenGui
+addCorner(Notification, 12)
+addStroke(Notification, COLORS.accent, 1.5, 0.2)
+
+local NotifPadding = Instance.new("UIPadding")
+NotifPadding.PaddingTop = UDim.new(0, 10)
+NotifPadding.PaddingBottom = UDim.new(0, 10)
+NotifPadding.PaddingLeft = UDim.new(0, 12)
+NotifPadding.PaddingRight = UDim.new(0, 16)
+NotifPadding.Parent = Notification
+
+local NotifLayout = Instance.new("UIListLayout")
+NotifLayout.FillDirection = Enum.FillDirection.Horizontal
+NotifLayout.SortOrder = Enum.SortOrder.LayoutOrder
+NotifLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+NotifLayout.Padding = UDim.new(0, 8)
+NotifLayout.Parent = Notification
+
+local HIcon = Instance.new("Frame")
+HIcon.Size = UDim2.new(0, 24, 0, 24)
+HIcon.BackgroundColor3 = COLORS.accent
+HIcon.BorderSizePixel = 0
+HIcon.LayoutOrder = 1
+HIcon.Parent = Notification
+addCorner(HIcon, 6)
+
+local HText = Instance.new("TextLabel")
+HText.Size = UDim2.new(1, 0, 1, 0)
+HText.BackgroundTransparency = 1
+HText.Text = "J"
+HText.Font = Enum.Font.GothamBlack
+HText.TextSize = 14
+HText.TextColor3 = COLORS.text
+HText.Parent = HIcon
+
+local NotifText = Instance.new("TextLabel")
+NotifText.Name = "NotifText"
+NotifText.BackgroundTransparency = 1
+NotifText.Size = UDim2.new(0, 0, 0, 0)
+NotifText.AutomaticSize = Enum.AutomaticSize.XY
+NotifText.Text = ""
+NotifText.Font = Enum.Font.GothamMedium
+NotifText.TextSize = 13
+NotifText.TextColor3 = COLORS.text
+NotifText.TextXAlignment = Enum.TextXAlignment.Left
+NotifText.LayoutOrder = 2
+NotifText.Parent = Notification
+
+local function showNotification(text, color)
+    if not running then return end
+    NotifText.Text = text
+    HIcon.BackgroundColor3 = color or COLORS.accent
+    Notification.Visible = true
+    Notification.BackgroundTransparency = 1
+    Notification.Position = UDim2.new(0.5, 0, 0, -60)
+    TweenService:Create(Notification, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 0.1,
+        Position = UDim2.new(0.5, 0, 0, 20)
+    }):Play()
+    task.delay(2.5, function()
+        if Notification.Visible then
+            TweenService:Create(Notification, TweenInfo.new(0.3), {
+                BackgroundTransparency = 1,
+                Position = UDim2.new(0.5, 0, 0, -60)
+            }):Play()
+            task.wait(0.3)
+            Notification.Visible = false
+        end
+    end)
+end
+
+local Overlay = Instance.new("Frame")
+Overlay.Name = "Overlay"
+Overlay.Size = UDim2.new(0, 460, 0, 450)
+Overlay.Position = UDim2.new(0.5, -230, 0.5, -225)
+Overlay.BackgroundColor3 = COLORS.panel
+Overlay.BackgroundTransparency = 0.15
+Overlay.BorderSizePixel = 0
+Overlay.ClipsDescendants = true
+Overlay.Active = true
+Overlay.Draggable = true
+Overlay.Parent = ScreenGui
+addCorner(Overlay, 16)
+addStroke(Overlay, COLORS.panelLight, 1.5, 0.4)
+
+local uiScale = Instance.new("UIScale")
+uiScale.Scale = 1
+uiScale.Parent = Overlay
+
+local aspect = Instance.new("UIAspectRatioConstraint")
+aspect.AspectRatio = 460 / 450
+aspect.Parent = Overlay
+
+local sizeConstraint = Instance.new("UISizeConstraint")
+sizeConstraint.MinSize = Vector2.new(345, 337)
+sizeConstraint.MaxSize = Vector2.new(600, 590)
+sizeConstraint.Parent = Overlay
+
+local bgImage = Instance.new("ImageLabel")
+bgImage.Name = "BackgroundImage"
+bgImage.Size = UDim2.new(1, 0, 1, 0)
+bgImage.BackgroundTransparency = 1
+bgImage.Image = "rbxassetid://13543412204"
+bgImage.ScaleType = Enum.ScaleType.Crop
+bgImage.ImageTransparency = 0.35
+bgImage.Parent = Overlay
+addCorner(bgImage, 16)
+
+local overlayDim = Instance.new("Frame")
+overlayDim.Name = "OverlayDim"
+overlayDim.Size = UDim2.new(1, 0, 1, 0)
+overlayDim.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+overlayDim.BackgroundTransparency = 0.4
+overlayDim.BorderSizePixel = 0
+overlayDim.Parent = Overlay
+addCorner(overlayDim, 16)
+
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new(COLORS.panel, COLORS.bg)
+grad.Rotation = 135
+grad.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(1, 0.3)
+})
+grad.Parent = overlayDim
+
+local topBar = Instance.new("Frame")
+topBar.Name = "TopBar"
+topBar.Size = UDim2.new(1, 0, 0, 60)
+topBar.BackgroundTransparency = 1
+topBar.Parent = Overlay
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -190, 1, 0)
+Title.Position = UDim2.new(0, 20, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "JESIKA gui"
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 18
+Title.TextColor3 = COLORS.text
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = topBar
+Title.ZIndex = 2
+
+local AuthorTag = Instance.new("TextLabel")
+AuthorTag.Size = UDim2.new(0, 100, 0, 20)
+AuthorTag.Position = UDim2.new(1, -215, 0, 22)
+AuthorTag.BackgroundTransparency = 1
+AuthorTag.Text = "by JESIKA gui"
+AuthorTag.Font = Enum.Font.GothamMedium
+AuthorTag.TextSize = 9
+AuthorTag.TextColor3 = COLORS.subtext
+AuthorTag.TextXAlignment = Enum.TextXAlignment.Right
+AuthorTag.Parent = topBar
+AuthorTag.ZIndex = 2
+
+local accentBar = Instance.new("Frame")
+accentBar.Size = UDim2.new(0, 40, 0, 4)
+accentBar.Position = UDim2.new(0, 20, 1, -12)
+accentBar.BackgroundColor3 = COLORS.accent
+accentBar.BorderSizePixel = 0
+accentBar.Parent = topBar
+addCorner(accentBar, 2)
+accentBar.ZIndex = 2
+local accentGrad = Instance.new("UIGradient")
+accentGrad.Color = ColorSequence.new(COLORS.accent, COLORS.accent2)
+accentGrad.Parent = accentBar
+
+local ExitBtn = Instance.new("TextButton")
+ExitBtn.Size = UDim2.new(0, 32, 0, 32)
+ExitBtn.Position = UDim2.new(1, -78, 0, 14)
+ExitBtn.Text = "X"
+ExitBtn.Font = Enum.Font.GothamBold
+ExitBtn.TextSize = 14
+ExitBtn.TextColor3 = COLORS.subtext
+ExitBtn.BackgroundColor3 = COLORS.red
+ExitBtn.BackgroundTransparency = 0.3
+ExitBtn.BorderSizePixel = 0
+ExitBtn.AutoButtonColor = false
+ExitBtn.Parent = topBar
+addCorner(ExitBtn, 8)
+ExitBtn.MouseEnter:Connect(function() TweenService:Create(ExitBtn, TweenInfo.new(0.15), {BackgroundColor3 = COLORS.red, TextColor3 = COLORS.text}):Play() end)
+ExitBtn.MouseLeave:Connect(function() TweenService:Create(ExitBtn, TweenInfo.new(0.15), {BackgroundColor3 = COLORS.red, TextColor3 = COLORS.subtext}):Play() end)
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 32, 0, 32)
+CloseBtn.Position = UDim2.new(1, -46, 0, 14)
+CloseBtn.Text = "—"
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 14
+CloseBtn.TextColor3 = COLORS.subtext
+CloseBtn.BackgroundColor3 = COLORS.panelLight
+CloseBtn.BorderSizePixel = 0
+CloseBtn.AutoButtonColor = false
+CloseBtn.Parent = topBar
+addCorner(CloseBtn, 8)
+CloseBtn.MouseEnter:Connect(function() TweenService:Create(CloseBtn, TweenInfo.new(0.15), {BackgroundColor3 = COLORS.accent, TextColor3 = COLORS.text}):Play() end)
+CloseBtn.MouseLeave:Connect(function() TweenService:Create(CloseBtn, TweenInfo.new(0.15), {BackgroundColor3 = COLORS.panelLight, TextColor3 = COLORS.subtext}):Play() end)
+
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, -40, 0, 34)
+tabBar.Position = UDim2.new(0, 20, 0, 64)
+tabBar.BackgroundTransparency = 1
+tabBar.Parent = Overlay
+
+local MusicTab = Instance.new("TextButton")
+MusicTab.Size = UDim2.new(0.235, 0, 1, 0)
+MusicTab.Position = UDim2.new(0, 0, 0, 0)
+MusicTab.Text = "Музыка"
+MusicTab.Font = Enum.Font.GothamBold
+MusicTab.TextSize = 10
+MusicTab.TextColor3 = COLORS.text
+MusicTab.BackgroundColor3 = COLORS.accent
+MusicTab.BackgroundTransparency = 0.2
+MusicTab.BorderSizePixel = 0
+MusicTab.AutoButtonColor = false
+MusicTab.Parent = tabBar
+addCorner(MusicTab, 8)
+
+local CommandTab = Instance.new("TextButton")
+CommandTab.Size = UDim2.new(0.235, 0, 1, 0)
+CommandTab.Position = UDim2.new(0.255, 0, 0, 0)
+CommandTab.Text = "Команды"
+CommandTab.Font = Enum.Font.GothamBold
+CommandTab.TextSize = 10
+CommandTab.TextColor3 = COLORS.subtext
+CommandTab.BackgroundColor3 = COLORS.panelLight
+CommandTab.BackgroundTransparency = 0.3
+CommandTab.BorderSizePixel = 0
+CommandTab.AutoButtonColor = false
+CommandTab.Parent = tabBar
+addCorner(CommandTab, 8)
+
+local TrackerTab = Instance.new("TextButton")
+TrackerTab.Size = UDim2.new(0.235, 0, 1, 0)
+TrackerTab.Position = UDim2.new(0.51, 0, 0, 0)
+TrackerTab.Text = "Трекер"
+TrackerTab.Font = Enum.Font.GothamBold
+TrackerTab.TextSize = 10
+TrackerTab.TextColor3 = COLORS.subtext
+TrackerTab.BackgroundColor3 = COLORS.panelLight
+TrackerTab.BackgroundTransparency = 0.3
+TrackerTab.BorderSizePixel = 0
+TrackerTab.AutoButtonColor = false
+TrackerTab.Parent = tabBar
+addCorner(TrackerTab, 8)
+
+local SoundsTab = Instance.new("TextButton")
+SoundsTab.Size = UDim2.new(0.235, 0, 1, 0)
+SoundsTab.Position = UDim2.new(0.765, 0, 0, 0)
+SoundsTab.Text = "История"
+SoundsTab.Font = Enum.Font.GothamBold
+SoundsTab.TextSize = 10
+SoundsTab.TextColor3 = COLORS.subtext
+SoundsTab.BackgroundColor3 = COLORS.panelLight
+SoundsTab.BackgroundTransparency = 0.3
+SoundsTab.BorderSizePixel = 0
+SoundsTab.AutoButtonColor = false
+SoundsTab.Parent = tabBar
+addCorner(SoundsTab, 8)
+
+local ContentHolder = Instance.new("Frame")
+ContentHolder.Size = UDim2.new(1, 0, 1, -110)
+ContentHolder.Position = UDim2.new(0, 0, 0, 104)
+ContentHolder.BackgroundTransparency = 1
+ContentHolder.Parent = Overlay
+
+local function createScrollContainer(parent, visible)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 1, 0)
+    container.BackgroundTransparency = 1
+    container.Visible = visible
+    container.Parent = parent
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -40, 1, 0)
+    scroll.Position = UDim2.new(0, 20, 0, 0)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 6
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+    scroll.Parent = container
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = scroll
+
+    return container, scroll, layout
+end
+
+local MusicContainer, MusicScroll, MusicLayout = createScrollContainer(ContentHolder, true)
+local CommandContainer, CommandScroll, CommandLayout = createScrollContainer(ContentHolder, false)
+local TrackerContainer, TrackerScroll, TrackerLayout = createScrollContainer(ContentHolder, false)
+local SoundsContainer, SoundsScroll, SoundsLayout = createScrollContainer(ContentHolder, false)
+
+local function sendAdminCommand(cmd)
+    local hdAdmin = ReplicatedStorage:FindFirstChild("HDAdminHDClient") or ReplicatedStorage:FindFirstChild("HDAdminClient")
+    if hdAdmin and hdAdmin:FindFirstChild("Signals") then
+        local requestCommand = hdAdmin.Signals:FindFirstChild("RequestCommandSilent")
+        if requestCommand then
+            pcall(function() requestCommand:InvokeServer(cmd) end)
+            return true
+        end
+    end
+    return false
+end
+
+local function findBoombox(player)
+    local backpack = player:FindFirstChild("Backpack")
+    local char = player.Character
+    local found = nil
+    if backpack then
+        for _, item in pairs(backpack:GetChildren()) do
+            if string.find(string.lower(item.Name), "boombox") or string.find(string.lower(item.Name), "бумбокс") then
+                found = item
+                break
+            end
+        end
+    end
+    if not found and char then
+        for _, item in pairs(char:GetChildren()) do
+            if string.find(string.lower(item.Name), "boombox") or string.find(string.lower(item.Name), "бумбокс") then
+                found = item
+                break
+            end
+        end
+    end
+    return found
+end
+
+local function playTrackId(id)
+    if not running or not id then
+        showNotification("Нет ID", COLORS.red)
+        return
+    end
+    local boombox = findBoombox(localPlayer)
+    if not boombox then
+        showNotification("Бумбокс не найден", COLORS.red)
+        return
+    end
+    local char = localPlayer.Character
+    local backpack = localPlayer:FindFirstChild("Backpack")
+    if boombox.Parent == backpack and char then
+        boombox.Parent = char
+    end
+    local remote = boombox:FindFirstChild("Remote")
+    if remote and remote:IsA("RemoteEvent") then
+        remote:FireServer("PlaySong", tonumber(id))
+        showNotification("Играет ID: " .. id, COLORS.green)
+    else
+        showNotification("Remote не найден", COLORS.red)
+    end
+end
+
+local StopMusicBtn = Instance.new("TextButton")
+StopMusicBtn.Size = UDim2.new(1, 0, 0, 36)
+StopMusicBtn.BackgroundColor3 = COLORS.red
+StopMusicBtn.BackgroundTransparency = 0.3
+StopMusicBtn.Text = "STOP MUSIC"
+StopMusicBtn.Font = Enum.Font.GothamBold
+StopMusicBtn.TextSize = 13
+StopMusicBtn.TextColor3 = COLORS.text
+StopMusicBtn.BorderSizePixel = 0
+StopMusicBtn.LayoutOrder = 1
+StopMusicBtn.Parent = MusicScroll
+addCorner(StopMusicBtn, 8)
+
+StopMusicBtn.MouseButton1Click:Connect(function()
+    if not running then return end
+    local char = localPlayer.Character
+    local stopped = false
+    if char then
+        for _, item in pairs(char:GetChildren()) do
+            if string.find(string.lower(item.Name), "boombox") or string.find(string.lower(item.Name), "бумбокс") then
+                local remote = item:FindFirstChild("Remote")
+                if remote and remote:IsA("RemoteEvent") then
+                    remote:FireServer("StopSong")
+                    stopped = true
+                end
+            end
+        end
+    end
+    if stopped then
+        showNotification("Музыка остановлена", COLORS.cyan)
+    else
+        showNotification("Бумбокс не найден", COLORS.red)
+    end
+end)
+
+for i, track in ipairs(MUSIC_LIST) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 36)
+    btn.BackgroundColor3 = COLORS.panelLight
+    btn.BackgroundTransparency = 0.3
+    btn.Text = track.name
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 12
+    btn.TextColor3 = COLORS.text
+    btn.BorderSizePixel = 0
+    btn.LayoutOrder = i + 1
+    btn.Parent = MusicScroll
+    addCorner(btn, 8)
+
+    btn.MouseButton1Click:Connect(function()
+        if not running then return end
+        playTrackId(track.id)
+    end)
+
+    btn.MouseEnter:Connect(function() TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.1}):Play() end)
+    btn.MouseLeave:Connect(function() TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.3}):Play() end)
+end
+
+for i, c in ipairs(WEAPON_LIST) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 36)
+    btn.BackgroundColor3 = COLORS.panelLight
+    btn.BackgroundTransparency = 0.3
+    btn.Text = c.name
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 12
+    btn.TextColor3 = COLORS.text
+    btn.BorderSizePixel = 0
+    btn.LayoutOrder = i
+    btn.Parent = CommandScroll
+    addCorner(btn, 8)
+
+    btn.MouseButton1Click:Connect(function()
+        if not running then return end
+        local ok = sendAdminCommand(c.cmd)
+        if ok then
+            showNotification("Команда: " .. c.name, COLORS.green)
+        else
+            showNotification("HD Admin не найден", COLORS.red)
+        end
+    end)
+
+    btn.MouseEnter:Connect(function() TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.1}):Play() end)
+    btn.MouseLeave:Connect(function() TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.3}):Play() end)
+end
+
+for i, c in ipairs(ACTION_LIST) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 36)
+    btn.BackgroundColor3 = COLORS.panelLight
+    btn.BackgroundTransparency = 0.3
+    btn.Text = c.name
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 12
+    btn.TextColor3 = COLORS.text
+    btn.BorderSizePixel = 0
+    btn.LayoutOrder = #WEAPON_LIST + i
+    btn.Parent = CommandScroll
+    addCorner(btn, 8)
+
+    btn.MouseButton1Click:Connect(function()
+        if not running then return end
+        local ok = sendAdminCommand(c.cmd)
+        if ok then
+            showNotification("Действие: " .. c.name, COLORS.green)
+        else
+            showNotification("HD Admin не найден", COLORS.red)
+        end
+    end)
+
+    btn.MouseEnter:Connect(function() TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.1}):Play() end)
+    btn.MouseLeave:Connect(function() TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundTransparency = 0.3}):Play() end)
+end
+
+local function getMyPos()
+    local char = localPlayer.Character
+    if not char then return nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    return hrp.Position
+end
+
+local function getPlayerPos(player)
+    local char = player.Character
+    if not char then return nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    return hrp.Position
+end
+
+local function getSoundId(sound)
+    local id = sound.SoundId
+    if not id or id == "" then return nil end
+    local num = string.match(id, "%d+")
+    if not num then return nil end
+    if tonumber(num) <= 3 then return nil end
+    return num
+end
+
+local function isMusicSound(sound)
+    if not sound then return false end
+    local id = getSoundId(sound)
+    if not id then return false end
+    local okLen, len = pcall(function() return sound.TimeLength end)
+    if okLen and len and len > 0 and len < 5 then return false end
+    return true
+end
+
+local function getPlayerMusic(player, includePaused)
+    local found = nil
+    local containers = {player.Character, player:FindFirstChild("Backpack")}
+    for _, container in ipairs(containers) do
+        if container and not found then
+            for _, obj in pairs(container:GetDescendants()) do
+                if obj:IsA("Sound") then
+                    local id = getSoundId(obj)
+                    if id and isMusicSound(obj) then
+                        found = {sound = obj, id = id}
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return found
+end
+
+local function togglePlayerAudio(player, btn)
+    if not running then return end
+    local sound = lastSound[player]
+    if not sound or not sound.Parent then
+        local found = getPlayerMusic(player, true)
+        if found then
+            sound = found.sound
+            lastSound[player] = sound
+        end
+    end
+    if not sound then
+        showNotification("У игрока нет музыки", COLORS.red)
+        return
+    end
+    local isMuted = mutedStates[player]
+    if isMuted then
+        pcall(function() sound:Resume() end)
+        mutedStates[player] = false
+        btn.Text = "Вкл"
+        btn.BackgroundColor3 = COLORS.green
+    else
+        pcall(function() sound:Pause() end)
+        mutedStates[player] = true
+        btn.Text = "Выкл"
+        btn.BackgroundColor3 = COLORS.red
+    end
+end
+
+local function updateTrackerCanvas()
+    TrackerScroll.CanvasSize = UDim2.new(0, 0, 0, TrackerLayout.AbsoluteContentSize.Y + 20)
+end
+
+local function updateSoundsCanvas()
+    SoundsScroll.CanvasSize = UDim2.new(0, 0, 0, SoundsLayout.AbsoluteContentSize.Y + 20)
+end
+
+local function addToHistory(id)
+    if not id then return end
+    if HISTORY_SEEN[id] then return end
+    HISTORY_SEEN[id] = true
+    table.insert(HISTORY, id)
+    saveHistory()
+    soundOrder = soundOrder + 1
+
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, 0, 0, 40)
+    row.BackgroundColor3 = COLORS.panelLight
+    row.BackgroundTransparency = 0.3
+    row.BorderSizePixel = 0
+    row.LayoutOrder = soundOrder
+    row.Parent = SoundsScroll
+    addCorner(row, 8)
+
+    local idLabel = Instance.new("TextLabel")
+    idLabel.Size = UDim2.new(0.55, 0, 1, 0)
+    idLabel.Position = UDim2.new(0, 10, 0, 0)
+    idLabel.BackgroundTransparency = 1
+    idLabel.Text = "ID: " .. id
+    idLabel.Font = Enum.Font.GothamBold
+    idLabel.TextSize = 10
+    idLabel.TextColor3 = COLORS.text
+    idLabel.TextXAlignment = Enum.TextXAlignment.Left
+    idLabel.Parent = row
+
+    local playBtn = Instance.new("TextButton")
+    playBtn.Size = UDim2.new(0, 60, 0, 28)
+    playBtn.Position = UDim2.new(1, -138, 0.5, -14)
+    playBtn.Text = "Играть"
+    playBtn.Font = Enum.Font.GothamBold
+    playBtn.TextSize = 8
+    playBtn.TextColor3 = COLORS.text
+    playBtn.BackgroundColor3 = COLORS.green
+    playBtn.BackgroundTransparency = 0.3
+    playBtn.BorderSizePixel = 0
+    playBtn.AutoButtonColor = false
+    playBtn.Parent = row
+    addCorner(playBtn, 6)
+
+    local copyBtn = Instance.new("TextButton")
+    copyBtn.Size = UDim2.new(0, 60, 0, 28)
+    copyBtn.Position = UDim2.new(1, -72, 0.5, -14)
+    copyBtn.Text = "Копировать"
+    copyBtn.Font = Enum.Font.GothamBold
+    copyBtn.TextSize = 8
+    copyBtn.TextColor3 = COLORS.text
+    copyBtn.BackgroundColor3 = COLORS.accent
+    copyBtn.BackgroundTransparency = 0.2
+    copyBtn.BorderSizePixel = 0
+    copyBtn.AutoButtonColor = false
+    copyBtn.Parent = row
+    addCorner(copyBtn, 6)
+
+    playBtn.MouseButton1Click:Connect(function()
+        if not running then return end
+        playTrackId(id)
+    end)
+
+    copyBtn.MouseButton1Click:Connect(function()
+        if not running then return end
+        if type(setclipboard) == "function" then
+            pcall(setclipboard, id)
+            showNotification("Скопировано: " .. id, COLORS.green)
+        else
+            showNotification("setclipboard недоступен", COLORS.red)
+        end
+    end)
+
+    updateSoundsCanvas()
+end
+
+local function scanAllSounds()
+    for _, p in pairs(Players:GetPlayers()) do
+        local containers = {p.Character, p:FindFirstChild("Backpack")}
+        for _, c in ipairs(containers) do
+            if c then
+                for _, obj in pairs(c:GetDescendants()) do
+                    if obj:IsA("Sound") then
+                        local id = getSoundId(obj)
+                        if id and isMusicSound(obj) then
+                            addToHistory(id)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Sound") then
+            local id = getSoundId(obj)
+            if id and obj.IsPlaying and isMusicSound(obj) then
+                addToHistory(id)
+            end
+        end
+    end
+    for _, obj in pairs(SoundService:GetDescendants()) do
+        if obj:IsA("Sound") then
+            local id = getSoundId(obj)
+            if id and obj.IsPlaying and isMusicSound(obj) then
+                addToHistory(id)
+            end
+        end
+    end
+    for _, obj in pairs(ReplicatedStorage:GetDescendants()) do
+        if obj:IsA("Sound") then
+            local id = getSoundId(obj)
+            if id and obj.IsPlaying and isMusicSound(obj) then
+                addToHistory(id)
+            end
+        end
+    end
+end
+
+local function createTrackerRow(player)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, 0, 0, 52)
+    row.BackgroundColor3 = COLORS.panelLight
+    row.BackgroundTransparency = 0.3
+    row.BorderSizePixel = 0
+    nextOrder = nextOrder + 1
+    row.LayoutOrder = nextOrder
+    row.Parent = TrackerScroll
+    addCorner(row, 8)
+
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Size = UDim2.new(0.35, 0, 0, 20)
+    nameLabel.Position = UDim2.new(0, 10, 0, 4)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = player.Name
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextSize = 10
+    nameLabel.TextColor3 = COLORS.text
+    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    nameLabel.Parent = row
+
+    local infoLabel = Instance.new("TextLabel")
+    infoLabel.Size = UDim2.new(0.35, 0, 0, 16)
+    infoLabel.Position = UDim2.new(0, 10, 0, 28)
+    infoLabel.BackgroundTransparency = 1
+    infoLabel.Text = "Нет звука"
+    infoLabel.Font = Enum.Font.GothamMedium
+    infoLabel.TextSize = 9
+    infoLabel.TextColor3 = COLORS.subtext
+    infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+    infoLabel.Parent = row
+
+    local playBtn = Instance.new("TextButton")
+    playBtn.Size = UDim2.new(0, 48, 0, 30)
+    playBtn.Position = UDim2.new(1, -260, 0.5, -15)
+    playBtn.Text = "Играть"
+    playBtn.Font = Enum.Font.GothamBold
+    playBtn.TextSize = 8
+    playBtn.TextColor3 = COLORS.text
+    playBtn.BackgroundColor3 = COLORS.green
+    playBtn.BackgroundTransparency = 0.3
+    playBtn.BorderSizePixel = 0
+    playBtn.AutoButtonColor = false
+    playBtn.Parent = row
+    addCorner(playBtn, 6)
+
+    local muteBtn = Instance.new("TextButton")
+    muteBtn.Size = UDim2.new(0, 48, 0, 30)
+    muteBtn.Position = UDim2.new(1, -210, 0.5, -15)
+    muteBtn.Text = "Вкл"
+    muteBtn.Font = Enum.Font.GothamBold
+    muteBtn.TextSize = 8
+    muteBtn.TextColor3 = COLORS.text
+    muteBtn.BackgroundColor3 = COLORS.green
+    muteBtn.BackgroundTransparency = 0.3
+    muteBtn.BorderSizePixel = 0
+    muteBtn.AutoButtonColor = false
+    muteBtn.Parent = row
+    addCorner(muteBtn, 6)
+
+    local copyBtn = Instance.new("TextButton")
+    copyBtn.Size = UDim2.new(0, 62, 0, 30)
+    copyBtn.Position = UDim2.new(1, -160, 0.5, -15)
+    copyBtn.Text = "Копировать"
+    copyBtn.Font = Enum.Font.GothamBold
+    copyBtn.TextSize = 8
+    copyBtn.TextColor3 = COLORS.text
+    copyBtn.BackgroundColor3 = COLORS.accent
+    copyBtn.BackgroundTransparency = 0.2
+    copyBtn.BorderSizePixel = 0
+    copyBtn.AutoButtonColor = false
+    copyBtn.Parent = row
+    addCorner(copyBtn, 6)
+
+    local tpBtn = Instance.new("TextButton")
+    tpBtn.Size = UDim2.new(0, 58, 0, 30)
+    tpBtn.Position = UDim2.new(1, -96, 0.5, -15)
+    tpBtn.Text = "Телепорт"
+    tpBtn.Font = Enum.Font.GothamBold
+    tpBtn.TextSize = 8
+    tpBtn.TextColor3 = COLORS.text
+    tpBtn.BackgroundColor3 = COLORS.cyan
+    tpBtn.BackgroundTransparency = 0.3
+    tpBtn.BorderSizePixel = 0
+    tpBtn.AutoButtonColor = false
+    tpBtn.Parent = row
+    addCorner(tpBtn, 6)
+
+    local currentId = nil
+    copyBtn.MouseButton1Click:Connect(function()
+        if not running then return end
+        if not currentId then
+            showNotification("Нет ID", COLORS.red)
+            return
+        end
+        if type(setclipboard) == "function" then
+            pcall(setclipboard, currentId)
+            showNotification("Скопировано: " .. currentId, COLORS.green)
+        else
+            showNotification("setclipboard недоступен", COLORS.red)
+        end
+    end)
+
+    playBtn.MouseButton1Click:Connect(function()
+        if not running then return end
+        if not currentId then
+            showNotification("Нет ID для воспроизведения", COLORS.red)
+            return
+        end
+        playTrackId(currentId)
+    end)
+
+    muteBtn.MouseButton1Click:Connect(function()
+        if not running then return end
+        togglePlayerAudio(player, muteBtn)
+    end)
+
+    tpBtn.MouseButton1Click:Connect(function()
+        if not running then return end
+        local char = localPlayer.Character
+        local targetChar = player.Character
+        if not char or not targetChar then
+            showNotification("Не удалось телепортироваться", COLORS.red)
+            return
+        end
+        local myHrp = char:FindFirstChild("HumanoidRootPart")
+        local targetHrp = targetChar:FindFirstChild("HumanoidRootPart")
+        if not myHrp or not targetHrp then
+            showNotification("Нет HumanoidRootPart", COLORS.red)
+            return
+        end
+        myHrp.CFrame = targetHrp.CFrame
+        showNotification("Телепорт к " .. player.Name, COLORS.cyan)
+    end)
+
+    return {row = row, name = nameLabel, info = infoLabel, mute = muteBtn, setCurrentId = function(v) currentId = v end}
+end
+
+local function ensureRows()
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= localPlayer and not rows[p] then
+            rows[p] = createTrackerRow(p)
+        end
+    end
+    for p, data in pairs(rows) do
+        if not p.Parent then
+            data.row:Destroy()
+            rows[p] = nil
+            mutedStates[p] = nil
+            lastSound[p] = nil
+        end
+    end
+    updateTrackerCanvas()
+end
+
+local function updateRows()
+    local myPos = getMyPos()
+    local order = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= localPlayer and not rows[p] then
+            rows[p] = createTrackerRow(p)
+        end
+    end
+    for p, data in pairs(rows) do
+        if p.Parent then
+            local found = getPlayerMusic(p, true)
+            local dist = 999999
+            local hasFullId = false
+            if found then
+                lastSound[p] = found.sound
+                local pPos = getPlayerPos(p)
+                if myPos and pPos then
+                    dist = (myPos - pPos).Magnitude
+                end
+                hasFullId = (#found.id >= 5)
+                data.info.Text = string.format("Дист: %.1f  |  ID: %s", dist, found.id)
+                data.info.TextColor3 = COLORS.cyan
+                data.setCurrentId(found.id)
+                addToHistory(found.id)
+            else
+                data.info.Text = "Нет звука"
+                data.info.TextColor3 = COLORS.subtext
+                data.setCurrentId(nil)
+            end
+            local keepPriority = hasFullId or mutedStates[p] == true
+            table.insert(order, {p = p, dist = dist, hasFullId = keepPriority})
+        end
+    end
+    table.sort(order, function(a, b)
+        if a.hasFullId ~= b.hasFullId then return a.hasFullId end
+        return a.dist < b.dist
+    end)
+    for i, o in ipairs(order) do
+        local data = rows[o.p]
+        if data and lastOrder[o.p] ~= i then
+            data.row.LayoutOrder = i
+            lastOrder[o.p] = i
+        end
+    end
+end
+
+local function updateESP()
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= localPlayer then
+            local found = getPlayerMusic(p, true)
+            local char = p.Character
+            local head = char and char:FindFirstChild("Head")
+            if found and head then
+                if not espTags[p] then
+                    local tag = Instance.new("BillboardGui")
+                    tag.Name = "JESIKA_Tag_" .. p.Name
+                    tag.Size = UDim2.new(0, 180, 0, 30)
+                    tag.StudsOffset = Vector3.new(0, 2.5, 0)
+                    tag.AlwaysOnTop = true
+                    tag.Parent = ESPGui
+
+                    local label = Instance.new("TextLabel")
+                    label.Size = UDim2.new(1, 0, 1, 0)
+                    label.BackgroundTransparency = 1
+                    label.Text = p.Name
+                    label.Font = Enum.Font.GothamBold
+                    label.TextSize = 13
+                    label.TextColor3 = COLORS.cyan
+                    label.TextStrokeTransparency = 0.5
+                    label.Parent = tag
+
+                    tag.Adornee = head
+                    espTags[p] = tag
+                end
+            else
+                if espTags[p] then
+                    espTags[p]:Destroy()
+                    espTags[p] = nil
+                end
+            end
+        end
+    end
+    for p, tag in pairs(espTags) do
+        if not p.Parent or not p.Character then
+            tag:Destroy()
+            espTags[p] = nil
+        end
+    end
+end
+
+table.insert(connections, Players.PlayerAdded:Connect(function() ensureRows() end))
+table.insert(connections, Players.PlayerRemoving:Connect(function(p)
+    if rows[p] then
+        rows[p].row:Destroy()
+        rows[p] = nil
+        lastOrder[p] = nil
+        mutedStates[p] = nil
+        lastSound[p] = nil
+        updateTrackerCanvas()
+    end
+    if espTags[p] then
+        espTags[p]:Destroy()
+        espTags[p] = nil
+    end
+end))
+
+ensureRows()
+updateRows()
+updateESP()
+scanAllSounds()
+
+table.insert(connections, task.spawn(function()
+    while running do
+        ensureRows()
+        updateRows()
+        updateESP()
+        scanAllSounds()
+        task.wait(0.5)
+    end
+end))
+
+local function switchTab(tab)
+    MusicContainer.Visible = (tab == "music")
+    CommandContainer.Visible = (tab == "command")
+    TrackerContainer.Visible = (tab == "tracker")
+    SoundsContainer.Visible = (tab == "sounds")
+
+    local tabs = {
+        {btn = MusicTab, key = "music"},
+        {btn = CommandTab, key = "command"},
+        {btn = TrackerTab, key = "tracker"},
+        {btn = SoundsTab, key = "sounds"},
+    }
+
+    for _, t in ipairs(tabs) do
+        if t.key == tab then
+            t.btn.BackgroundColor3 = COLORS.accent
+            t.btn.BackgroundTransparency = 0.2
+            t.btn.TextColor3 = COLORS.text
+        else
+            t.btn.BackgroundColor3 = COLORS.panelLight
+            t.btn.BackgroundTransparency = 0.3
+            t.btn.TextColor3 = COLORS.subtext
+        end
+    end
+end
+
+MusicTab.MouseButton1Click:Connect(function() switchTab("music") end)
+CommandTab.MouseButton1Click:Connect(function() switchTab("command") end)
+TrackerTab.MouseButton1Click:Connect(function() switchTab("tracker") end)
+SoundsTab.MouseButton1Click:Connect(function() switchTab("sounds") end)
+
+local ConfirmFrame = Instance.new("Frame")
+ConfirmFrame.Name = "ConfirmFrame"
+ConfirmFrame.Size = UDim2.new(0, 260, 0, 150)
+ConfirmFrame.Position = UDim2.new(0.5, -130, 0.5, -75)
+ConfirmFrame.BackgroundColor3 = COLORS.panel
+ConfirmFrame.BorderSizePixel = 0
+ConfirmFrame.Visible = false
+ConfirmFrame.Active = true
+ConfirmFrame.Draggable = true
+ConfirmFrame.ZIndex = 60
+ConfirmFrame.Parent = ScreenGui
+addCorner(ConfirmFrame, 14)
+addStroke(ConfirmFrame, COLORS.red, 1.5, 0.4)
+
+local ConfirmAspect = Instance.new("UIAspectRatioConstraint")
+ConfirmAspect.AspectRatio = 260 / 150
+ConfirmAspect.Parent = ConfirmFrame
+
+local ConfirmTitle = Instance.new("TextLabel")
+ConfirmTitle.Size = UDim2.new(1, -24, 0, 40)
+ConfirmTitle.Position = UDim2.new(0, 12, 0, 15)
+ConfirmTitle.BackgroundTransparency = 1
+ConfirmTitle.Text = "Выйти из скрипта?"
+ConfirmTitle.Font = Enum.Font.GothamBold
+ConfirmTitle.TextSize = 15
+ConfirmTitle.TextColor3 = COLORS.text
+ConfirmTitle.Parent = ConfirmFrame
+
+local ConfirmYes = Instance.new("TextButton")
+ConfirmYes.Size = UDim2.new(0.44, 0, 0, 38)
+ConfirmYes.Position = UDim2.new(0.04, 0, 0, 75)
+ConfirmYes.Text = "ДА"
+ConfirmYes.Font = Enum.Font.GothamBold
+ConfirmYes.TextColor3 = COLORS.text
+ConfirmYes.BackgroundColor3 = COLORS.green
+ConfirmYes.BackgroundTransparency = 0.3
+ConfirmYes.BorderSizePixel = 0
+ConfirmYes.Parent = ConfirmFrame
+addCorner(ConfirmYes, 8)
+
+local ConfirmNo = Instance.new("TextButton")
+ConfirmNo.Size = UDim2.new(0.44, 0, 0, 38)
+ConfirmNo.Position = UDim2.new(0.52, 0, 0, 75)
+ConfirmNo.Text = "НЕТ"
+ConfirmNo.Font = Enum.Font.GothamBold
+ConfirmNo.TextColor3 = COLORS.text
+ConfirmNo.BackgroundColor3 = COLORS.panelLight
+ConfirmNo.BackgroundTransparency = 0.3
+ConfirmNo.BorderSizePixel = 0
+ConfirmNo.Parent = ConfirmFrame
+addCorner(ConfirmNo, 8)
+
+local function showConfirm(state)
+    ConfirmFrame.Visible = state
+    if state then
+        ConfirmFrame.Size = UDim2.new(0, 0, 0, 0)
+        ConfirmFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+        TweenService:Create(ConfirmFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 260, 0, 150),
+            Position = UDim2.new(0.5, -130, 0.5, -75)
+        }):Play()
+    end
+end
+
+local Bubble = Instance.new("ImageButton")
+Bubble.Name = "Bubble"
+Bubble.Size = UDim2.new(0, 60, 0, 60)
+Bubble.Position = UDim2.new(0.5, -30, 0.5, -30)
+Bubble.BackgroundColor3 = COLORS.accent
+Bubble.Image = "rbxassetid://13543412204"
+Bubble.ScaleType = Enum.ScaleType.Crop
+Bubble.BorderSizePixel = 0
+Bubble.AutoButtonColor = false
+Bubble.Visible = false
+Bubble.Active = true
+Bubble.Parent = ScreenGui
+addCorner(Bubble, 30)
+addStroke(Bubble, COLORS.accent2, 2, 0)
+
+local bubbleDragToggle = false
+local bubbleDragStart
+local bubbleStartPos
+
+Bubble.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        bubbleDragToggle = true
+        bubbleDragStart = input.Position
+        bubbleStartPos = Bubble.Position
+    end
+end)
+Bubble.InputChanged:Connect(function(input)
+    if (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) and bubbleDragToggle then
+        local delta = input.Position - bubbleDragStart
+        Bubble.Position = UDim2.new(bubbleStartPos.X.Scale, bubbleStartPos.X.Offset + delta.X, bubbleStartPos.Y.Scale, bubbleStartPos.Y.Offset + delta.Y)
+    end
+end)
+Bubble.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        bubbleDragToggle = false
+    end
+end)
+
+local function toggleMinimize()
+    isMinimized = not isMinimized
+    if isMinimized then
+        Bubble.Visible = true
+        Bubble.Size = UDim2.new(0, 0, 0, 0)
+        TweenService:Create(Bubble, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 60, 0, 60)
+        }):Play()
+        Overlay.Visible = false
+    else
+        Bubble.Visible = false
+        Overlay.Visible = true
+        Overlay.Size = UDim2.new(0, 0, 0, 0)
+        TweenService:Create(Overlay, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 460, 0, 450)
+        }):Play()
+    end
+end
+
+local function destroyScript()
+    running = false
+    for _, c in ipairs(connections) do
+        if typeof(c) == "RBXScriptConnection" then c:Disconnect() end
+    end
+    connections = {}
+    for _, tag in pairs(espTags) do tag:Destroy() end
+    espTags = {}
+    if ESPGui then ESPGui:Destroy() end
+    if StartupSound then pcall(function() StartupSound:Stop() end) end
+    if ScreenGui then ScreenGui:Destroy() end
+end
+
+ExitBtn.MouseButton1Click:Connect(function() showConfirm(true) end)
+CloseBtn.MouseButton1Click:Connect(toggleMinimize)
+Bubble.MouseButton1Click:Connect(toggleMinimize)
+ConfirmNo.MouseButton1Click:Connect(function() showConfirm(false) end)
+ConfirmYes.MouseButton1Click:Connect(destroyScript)
+
+local function updateScale()
+    local viewport = workspace.CurrentCamera.ViewportSize
+    local scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.7, 1.2)
+    uiScale.Scale = scale
+end
+updateScale()
+table.insert(connections, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale))
+
+local dragToggle, dragStart, startPos
+topBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragToggle = true
+        dragStart = input.Position
+        startPos = Overlay.Position
+    end
+end)
+topBar.InputChanged:Connect(function(input)
+    if (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) and dragToggle then
+        local delta = input.Position - dragStart
+        Overlay.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+topBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragToggle = false
+    end
+end)
+
+Overlay.Size = UDim2.new(0, 0, 0, 0)
+Overlay.Position = UDim2.new(0.5, 0, 0.5, 0)
+TweenService:Create(Overlay, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+    Size = UDim2.new(0, 460, 0, 450),
+    Position = UDim2.new(0.5, -230, 0.5, -225)
+}):Play()
+
+showNotification("JESIKA gui загружен", COLORS.accent)
