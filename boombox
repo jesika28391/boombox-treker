@@ -693,8 +693,6 @@ local function isMusicSound(sound)
     if not sound then return false end
     local id = getSoundId(sound)
     if not id then return false end
-    local okLen, len = pcall(function() return sound.TimeLength end)
-    if okLen and len and len > 0 and len < 5 then return false end
     return true
 end
 
