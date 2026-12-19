@@ -714,24 +714,6 @@ local function getPlayerMusic(player, includePaused)
             end
         end
     end
-    if not found then
-        for _, obj in pairs(workspace:GetDescendants()) do
-            if obj:IsA("Sound") and obj.IsPlaying then
-                local id = getSoundId(obj)
-                if id and isMusicSound(obj) then
-                    local parent = obj.Parent
-                    while parent do
-                        if parent == player.Character then
-                            found = {sound = obj, id = id}
-                            break
-                        end
-                        parent = parent.Parent
-                    end
-                end
-                if found then break end
-            end
-        end
-    end
     return found
 end
 
@@ -858,30 +840,6 @@ local function scanAllSounds()
                         end
                     end
                 end
-            end
-        end
-    end
-    for _, obj in pairs(workspace:GetDescendants()) do
-        if obj:IsA("Sound") then
-            local id = getSoundId(obj)
-            if id and obj.IsPlaying and isMusicSound(obj) then
-                addToHistory(id)
-            end
-        end
-    end
-    for _, obj in pairs(SoundService:GetDescendants()) do
-        if obj:IsA("Sound") then
-            local id = getSoundId(obj)
-            if id and obj.IsPlaying and isMusicSound(obj) then
-                addToHistory(id)
-            end
-        end
-    end
-    for _, obj in pairs(ReplicatedStorage:GetDescendants()) do
-        if obj:IsA("Sound") then
-            local id = getSoundId(obj)
-            if id and obj.IsPlaying and isMusicSound(obj) then
-                addToHistory(id)
             end
         end
     end
@@ -1145,7 +1103,6 @@ local function updateESP()
     end
 end
 
-
 table.insert(connections, Players.PlayerAdded:Connect(function() ensureRows() end))
 table.insert(connections, Players.PlayerRemoving:Connect(function(p)
     if rows[p] then
@@ -1157,7 +1114,7 @@ table.insert(connections, Players.PlayerRemoving:Connect(function(p)
         updateTrackerCanvas()
     end
     if espTags[p] then
-        espTags[p]:Destroy()
+        espTags[p].tag:Destroy()
         espTags[p] = nil
     end
 end))
@@ -1173,7 +1130,7 @@ table.insert(connections, task.spawn(function()
         updateRows()
         updateESP()
         scanAllSounds()
-        task.wait(0.5)
+        task.wait(1)
     end
 end))
 
@@ -1335,7 +1292,9 @@ local function destroyScript()
         if typeof(c) == "RBXScriptConnection" then c:Disconnect() end
     end
     connections = {}
-    for _, tag in pairs(espTags) do tag:Destroy() end
+    for _, data in pairs(espTags) do
+        if data and data.tag then data.tag:Destroy() end
+    end
     espTags = {}
     if ESPGui then ESPGui:Destroy() end
     if StartupSound then pcall(function() StartupSound:Stop() end) end
