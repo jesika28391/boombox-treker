@@ -176,6 +176,9 @@ local WEAPON_LIST = {
     {cmd = ";gear me 253519495", name = "Ламба"},
     {cmd = ";gear me 264289990", name = "Квадрик"},
     {cmd = ";gear me 132789698", name = "Мотоцикл"},
+    {cmd = ";gear me 261439002", name = "лядяной меч"},
+    {cmd = ";gear me 95951291", name = "черепной меч"},
+    {cmd = ";gear me 54130559", name = "меч посейдона"},
 }
 
 local ACTION_LIST = {
