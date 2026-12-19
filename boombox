@@ -166,10 +166,11 @@ local MUSIC_LIST = {
     {id = "80734182625420", name = "сова на скакалке"},
     {id = "129776065331064", name = "давай еще еще"},
     {id = "116365161650738", name = "кокс крек"},
-    {id = "106077539420914", name = "атмосферная"},
+    {id = "98186128530166", name = "атмосферная"},
 }
 
 local WEAPON_LIST = {
+    {cmd = ";gear me 97885552", name = "Автомат"},
     {cmd = ";gear me 94233344", name = "Дробовик"},
     {cmd = ";gear me 101191388", name = "Двойные мечи"},
     {cmd = ";gear me 94233286", name = "Снайперка"},
@@ -177,15 +178,20 @@ local WEAPON_LIST = {
     {cmd = ";gear me 253519495", name = "Ламба"},
     {cmd = ";gear me 264289990", name = "Квадрик"},
     {cmd = ";gear me 132789698", name = "Мотоцикл"},
-    {cmd = ";gear me 261439002", name = "лядяной меч"},
-    {cmd = ";gear me 95951291", name = "черепной меч"},
-    {cmd = ";gear me 54130559", name = "меч посейдона"},
+    {cmd = ";gear me 261439002", name = "Охуенный меч"},
+    {cmd = ";gear me 95951291", name = "Тоже охуенный"},
+    {cmd = ";gear me 54130559", name = "Меч Посейдона"},
+    {cmd = ";gear me 120749528", name = "Как хамер"},
+    {cmd = ";gear me 88143060", name = "Troll"},
+    {cmd = ";gear me 42845684", name = "Машинка на радиоуправлении"},
+    {cmd = ";gear me 1929597345", name = "Тачка"},
 }
 
 local ACTION_LIST = {
     {cmd = ";re", name = "Возродиться (re)"},
     {cmd = ";ff", name = "Выкл. эффекты (ff)"},
     {cmd = ";fly", name = "Полёт (fly)"},
+    {cmd = ";god me", name = "God"},
 }
 
 local COLORS = {
@@ -452,11 +458,11 @@ tabBar.BackgroundTransparency = 1
 tabBar.Parent = Overlay
 
 local MusicTab = Instance.new("TextButton")
-MusicTab.Size = UDim2.new(0.235, 0, 1, 0)
+MusicTab.Size = UDim2.new(0.185, 0, 1, 0)
 MusicTab.Position = UDim2.new(0, 0, 0, 0)
 MusicTab.Text = "Музыка"
 MusicTab.Font = Enum.Font.GothamBold
-MusicTab.TextSize = 10
+MusicTab.TextSize = 9
 MusicTab.TextColor3 = COLORS.text
 MusicTab.BackgroundColor3 = COLORS.accent
 MusicTab.BackgroundTransparency = 0.2
@@ -466,11 +472,11 @@ MusicTab.Parent = tabBar
 addCorner(MusicTab, 8)
 
 local CommandTab = Instance.new("TextButton")
-CommandTab.Size = UDim2.new(0.235, 0, 1, 0)
-CommandTab.Position = UDim2.new(0.255, 0, 0, 0)
+CommandTab.Size = UDim2.new(0.185, 0, 1, 0)
+CommandTab.Position = UDim2.new(0.203, 0, 0, 0)
 CommandTab.Text = "Команды"
 CommandTab.Font = Enum.Font.GothamBold
-CommandTab.TextSize = 10
+CommandTab.TextSize = 9
 CommandTab.TextColor3 = COLORS.subtext
 CommandTab.BackgroundColor3 = COLORS.panelLight
 CommandTab.BackgroundTransparency = 0.3
@@ -480,11 +486,11 @@ CommandTab.Parent = tabBar
 addCorner(CommandTab, 8)
 
 local TrackerTab = Instance.new("TextButton")
-TrackerTab.Size = UDim2.new(0.235, 0, 1, 0)
-TrackerTab.Position = UDim2.new(0.51, 0, 0, 0)
+TrackerTab.Size = UDim2.new(0.185, 0, 1, 0)
+TrackerTab.Position = UDim2.new(0.406, 0, 0, 0)
 TrackerTab.Text = "Трекер"
 TrackerTab.Font = Enum.Font.GothamBold
-TrackerTab.TextSize = 10
+TrackerTab.TextSize = 9
 TrackerTab.TextColor3 = COLORS.subtext
 TrackerTab.BackgroundColor3 = COLORS.panelLight
 TrackerTab.BackgroundTransparency = 0.3
@@ -494,11 +500,11 @@ TrackerTab.Parent = tabBar
 addCorner(TrackerTab, 8)
 
 local SoundsTab = Instance.new("TextButton")
-SoundsTab.Size = UDim2.new(0.235, 0, 1, 0)
-SoundsTab.Position = UDim2.new(0.765, 0, 0, 0)
+SoundsTab.Size = UDim2.new(0.185, 0, 1, 0)
+SoundsTab.Position = UDim2.new(0.609, 0, 0, 0)
 SoundsTab.Text = "История"
 SoundsTab.Font = Enum.Font.GothamBold
-SoundsTab.TextSize = 10
+SoundsTab.TextSize = 9
 SoundsTab.TextColor3 = COLORS.subtext
 SoundsTab.BackgroundColor3 = COLORS.panelLight
 SoundsTab.BackgroundTransparency = 0.3
@@ -506,6 +512,20 @@ SoundsTab.BorderSizePixel = 0
 SoundsTab.AutoButtonColor = false
 SoundsTab.Parent = tabBar
 addCorner(SoundsTab, 8)
+
+local WeaponTab = Instance.new("TextButton")
+WeaponTab.Size = UDim2.new(0.185, 0, 1, 0)
+WeaponTab.Position = UDim2.new(0.812, 0, 0, 0)
+WeaponTab.Text = "Оружие"
+WeaponTab.Font = Enum.Font.GothamBold
+WeaponTab.TextSize = 9
+WeaponTab.TextColor3 = COLORS.subtext
+WeaponTab.BackgroundColor3 = COLORS.panelLight
+WeaponTab.BackgroundTransparency = 0.3
+WeaponTab.BorderSizePixel = 0
+WeaponTab.AutoButtonColor = false
+WeaponTab.Parent = tabBar
+addCorner(WeaponTab, 8)
 
 local ContentHolder = Instance.new("Frame")
 ContentHolder.Size = UDim2.new(1, 0, 1, -110)
@@ -543,6 +563,40 @@ local MusicContainer, MusicScroll, MusicLayout = createScrollContainer(ContentHo
 local CommandContainer, CommandScroll, CommandLayout = createScrollContainer(ContentHolder, false)
 local TrackerContainer, TrackerScroll, TrackerLayout = createScrollContainer(ContentHolder, false)
 local SoundsContainer, SoundsScroll, SoundsLayout = createScrollContainer(ContentHolder, false)
+local WeaponContainer, WeaponScroll, WeaponLayout = createScrollContainer(ContentHolder, false)
+
+local GearBar = Instance.new("Frame")
+GearBar.Size = UDim2.new(1, 0, 0, 36)
+GearBar.BackgroundTransparency = 1
+GearBar.LayoutOrder = -1
+GearBar.Parent = WeaponScroll
+
+local GearBox = Instance.new("TextBox")
+GearBox.Size = UDim2.new(0.62, 0, 1, 0)
+GearBox.Position = UDim2.new(0, 0, 0, 0)
+GearBox.PlaceholderText = "ID оружия"
+GearBox.Font = Enum.Font.GothamMedium
+GearBox.TextSize = 12
+GearBox.TextColor3 = COLORS.text
+GearBox.BackgroundColor3 = COLORS.panelLight
+GearBox.BackgroundTransparency = 0.3
+GearBox.BorderSizePixel = 0
+GearBox.Parent = GearBar
+addCorner(GearBox, 8)
+
+local GearBtn = Instance.new("TextButton")
+GearBtn.Size = UDim2.new(0.34, 0, 1, 0)
+GearBtn.Position = UDim2.new(0.66, 0, 0, 0)
+GearBtn.Text = "Gear me"
+GearBtn.Font = Enum.Font.GothamBold
+GearBtn.TextSize = 11
+GearBtn.TextColor3 = COLORS.text
+GearBtn.BackgroundColor3 = COLORS.accent
+GearBtn.BackgroundTransparency = 0.2
+GearBtn.BorderSizePixel = 0
+GearBtn.AutoButtonColor = false
+GearBtn.Parent = GearBar
+addCorner(GearBtn, 8)
 
 local function sendAdminCommand(cmd)
     local hdAdmin = ReplicatedStorage:FindFirstChild("HDAdminHDClient") or ReplicatedStorage:FindFirstChild("HDAdminClient")
@@ -555,6 +609,21 @@ local function sendAdminCommand(cmd)
     end
     return false
 end
+
+GearBtn.MouseButton1Click:Connect(function()
+    if not running then return end
+    local id = string.match(GearBox.Text, "%d+")
+    if not id then
+        showNotification("Введи ID", COLORS.red)
+        return
+    end
+    local ok = sendAdminCommand(";gear me " .. id)
+    if ok then
+        showNotification("Gear me: " .. id, COLORS.green)
+    else
+        showNotification("HD Admin не найден", COLORS.red)
+    end
+end)
 
 local function findBoombox(player)
     local backpack = player:FindFirstChild("Backpack")
@@ -636,15 +705,15 @@ for i, c in ipairs(WEAPON_LIST) do
     btn.TextSize = 12
     btn.TextColor3 = COLORS.text
     btn.BorderSizePixel = 0
-    btn.LayoutOrder = i
-    btn.Parent = CommandScroll
+    btn.LayoutOrder = i + 1
+    btn.Parent = WeaponScroll
     addCorner(btn, 8)
 
     btn.MouseButton1Click:Connect(function()
         if not running then return end
         local ok = sendAdminCommand(c.cmd)
         if ok then
-            showNotification("Команда: " .. c.name, COLORS.green)
+            showNotification("Оружие: " .. c.name, COLORS.green)
         else
             showNotification("HD Admin не найден", COLORS.red)
         end
@@ -664,7 +733,7 @@ for i, c in ipairs(ACTION_LIST) do
     btn.TextSize = 12
     btn.TextColor3 = COLORS.text
     btn.BorderSizePixel = 0
-    btn.LayoutOrder = #WEAPON_LIST + i
+    btn.LayoutOrder = i
     btn.Parent = CommandScroll
     addCorner(btn, 8)
 
@@ -711,12 +780,8 @@ local function isMusicSound(sound)
     if not sound then return false end
     local id = getSoundId(sound)
     if not id then return false end
-    local okLen, len = pcall(function() return sound.TimeLength end)
-    if okLen and len and len > 0 and len < 1 then return false end
     return true
 end
-
-local soundSeen = {}
 
 local function getPlayerMusic(player, includePaused)
     local found = nil
@@ -1151,12 +1216,14 @@ local function switchTab(tab)
     CommandContainer.Visible = (tab == "command")
     TrackerContainer.Visible = (tab == "tracker")
     SoundsContainer.Visible = (tab == "sounds")
+    WeaponContainer.Visible = (tab == "weapon")
 
     local tabs = {
         {btn = MusicTab, key = "music"},
         {btn = CommandTab, key = "command"},
         {btn = TrackerTab, key = "tracker"},
         {btn = SoundsTab, key = "sounds"},
+        {btn = WeaponTab, key = "weapon"},
     }
 
     for _, t in ipairs(tabs) do
@@ -1176,6 +1243,7 @@ MusicTab.MouseButton1Click:Connect(function() switchTab("music") end)
 CommandTab.MouseButton1Click:Connect(function() switchTab("command") end)
 TrackerTab.MouseButton1Click:Connect(function() switchTab("tracker") end)
 SoundsTab.MouseButton1Click:Connect(function() switchTab("sounds") end)
+WeaponTab.MouseButton1Click:Connect(function() switchTab("weapon") end)
 
 local ConfirmFrame = Instance.new("Frame")
 ConfirmFrame.Name = "ConfirmFrame"
