@@ -697,6 +697,8 @@ local function isMusicSound(sound)
     return true
 end
 
+local soundSeen = {}
+
 local function getPlayerMusic(player, includePaused)
     local found = nil
     local containers = {player.Character, player:FindFirstChild("Backpack")}
@@ -706,8 +708,13 @@ local function getPlayerMusic(player, includePaused)
                 if obj:IsA("Sound") then
                     local id = getSoundId(obj)
                     if id and isMusicSound(obj) then
-                        found = {sound = obj, id = id}
-                        break
+                        if not soundSeen[obj] then
+                            soundSeen[obj] = os.clock()
+                        end
+                        if os.clock() - soundSeen[obj] >= 2 then
+                            found = {sound = obj, id = id}
+                            break
+                        end
                     end
                 end
             end
