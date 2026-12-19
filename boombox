@@ -1049,7 +1049,7 @@ local function updateESP()
             local found = getPlayerMusic(p, true)
             local char = p.Character
             local head = char and char:FindFirstChild("Head")
-            if found and head then
+            if found then
                 local dist = 0
                 if myPos and char then
                     local hrp = char:FindFirstChild("HumanoidRootPart")
@@ -1075,13 +1075,13 @@ local function updateESP()
                     label.TextStrokeTransparency = 0.5
                     label.Parent = tag
 
-                    tag.Adornee = head
                     espTags[p] = {tag = tag, label = label}
                 else
                     espTags[p].label.Text = p.Name .. "  " .. string.format("%.0f", dist) .. "m"
                     espTags[p].label.TextColor3 = Color3.fromRGB(161, 161, 161)
-                    espTags[p].tag.Adornee = head
                 end
+                espTags[p].tag.Adornee = head
+                espTags[p].tag.Enabled = head ~= nil
             else
                 if espTags[p] then
                     espTags[p].tag:Destroy()
@@ -1091,7 +1091,7 @@ local function updateESP()
         end
     end
     for p, data in pairs(espTags) do
-        if not p.Parent or not p.Character then
+        if not p.Parent then
             data.tag:Destroy()
             espTags[p] = nil
         end
