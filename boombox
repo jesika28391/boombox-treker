@@ -988,11 +988,6 @@ local function createTrackerRow(player)
 end
 
 local function ensureRows()
-    for _, p in pairs(Players:GetPlayers()) do
-        if p ~= localPlayer and not rows[p] then
-            rows[p] = createTrackerRow(p)
-        end
-    end
     for p, data in pairs(rows) do
         if not p.Parent then
             data.row:Destroy()
@@ -1008,10 +1003,99 @@ local function updateRows()
     local myPos = getMyPos()
     local order = {}
     for _, p in pairs(Players:GetPlayers()) do
-        if p ~= localPlayer and not rows[p] then
-            rows[p] = createTrackerRow(p)
+        if p ~= localPlayer then
+            local found = getPlayerMusic(p, true)
+            if found then
+                if not rows[p] then
+                    rows[p] = createTrackerRow(p)
+                end
+                local data = rows[p]
+                lastSound[p] = found.sound
+                local dist = 999999
+                local pPos = getPlayerPos(p)
+                if myPos and pPos then
+                    dist = (myPos - pPos).Magnitude
+                end
+                data.info.Text = string.format("Дист: %.1f  |  ID: %s", dist, found.id)
+                data.info.TextColor3 = COLORS.cyan
+                data.setCurrentId(found.id)
+                addToHistory(found.id)
+                table.insert(order, {p = p, dist = dist})
+            else
+                if rows[p] then
+                    rows[p].row:Destroy()
+                    rows[p] = nil
+                    mutedStates[p] = nil
+                    lastSound[p] = nil
+                end
+            end
         end
     end
+    table.sort(order, function(a, b) return a.dist < b.dist end)
+    for i, o in ipairs(order) do
+        local data = rows[o.p]
+        if data and lastOrder[o.p] ~= i then
+            data.row.LayoutOrder = i
+            lastOrder[o.p] = i
+        end
+    end
+    updateTrackerCanvas()
+end
+
+local function ensureRows()
+    for p, data in pairs(rows) do
+        if not p.Parent then
+            data.row:Destroy()
+            rows[p] = nil
+            mutedStates[p] = nil
+            lastSound[p] = nil
+        end
+    end
+    updateTrackerCanvas()
+end
+
+local function updateRows()
+    local myPos = getMyPos()
+    local order = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= localPlayer then
+            local found = getPlayerMusic(p, true)
+            if found then
+                if not rows[p] then
+                    rows[p] = createTrackerRow(p)
+                end
+                local data = rows[p]
+                lastSound[p] = found.sound
+                local dist = 999999
+                local pPos = getPlayerPos(p)
+                if myPos and pPos then
+                    dist = (myPos - pPos).Magnitude
+                end
+                data.info.Text = string.format("Дист: %.1f  |  ID: %s", dist, found.id)
+                data.info.TextColor3 = COLORS.cyan
+                data.setCurrentId(found.id)
+                addToHistory(found.id)
+                table.insert(order, {p = p, dist = dist})
+            else
+                if rows[p] then
+                    rows[p].row:Destroy()
+                    rows[p] = nil
+                    mutedStates[p] = nil
+                    lastSound[p] = nil
+                end
+            end
+        end
+    end
+    table.sort(order, function(a, b) return a.dist < b.dist end)
+    for i, o in ipairs(order) do
+        local data = rows[o.p]
+        if data and lastOrder[o.p] ~= i then
+            data.row.LayoutOrder = i
+            lastOrder[o.p] = i
+        end
+    end
+    updateTrackerCanvas()
+end
     for p, data in pairs(rows) do
         if p.Parent then
             local found = getPlayerMusic(p, true)
