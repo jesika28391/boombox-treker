@@ -1144,21 +1144,7 @@ local function updateESP()
         end
     end
 end
-            else
-                if espTags[p] then
-                    espTags[p]:Destroy()
-                    espTags[p] = nil
-                end
-            end
-        end
-    end
-    for p, tag in pairs(espTags) do
-        if not p.Parent or not p.Character then
-            tag:Destroy()
-            espTags[p] = nil
-        end
-    end
-end
+
 
 table.insert(connections, Players.PlayerAdded:Connect(function() ensureRows() end))
 table.insert(connections, Players.PlayerRemoving:Connect(function(p)
